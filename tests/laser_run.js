@@ -4,7 +4,7 @@ T.forEach((c, ci) => {
   const las = new SH.LaserFinder({ color: c.color }), tr = new SH.Tracker(), got = []; let ms = 0, vis = 0;
   for (let f = 0; f < 240; f++) {
     fs.readSync(fd, buf, 0, N, (ci * 240 + f) * N);
-    const s = performance.now(), t = (f / 30) * 1000, tg = tr.step(buf, W, H, t), shot = las.step(buf, W, H, t, new Map([...tg].filter(([i]) => c.ids.includes(i)))); ms += performance.now() - s;
+    const s = performance.now(), t = (f / 30) * 1000, tg = tr.step(buf, W, H, t, c.ids), shot = las.step(buf, W, H, t, new Map([...tg].filter(([i]) => c.ids.includes(i)))); ms += performance.now() - s;
     vis += [...tr.t.values()].filter((o) => o.time === t && c.ids.includes(o.id)).length / 4;
     if (shot) got.push({ t: t / 1000, p: SH.placeHit(new Map([...tr.t].filter(([i]) => c.ids.includes(i))), shot.x, shot.y) });
   }

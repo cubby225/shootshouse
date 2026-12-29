@@ -50,7 +50,7 @@
     const back = document.createElement('canvas'); back.width = W + 80; back.height = H + 80;
     { const b = back.getContext('2d'), g = b.createLinearGradient(0, 0, 0, 1130); g.addColorStop(0, '#5d5a55'); g.addColorStop(1, '#7c776e'); b.fillStyle = g; b.fillRect(0, 0, 800, 1130); b.fillStyle = '#4c3d2d'; b.fillRect(0, 1130, 800, 230); b.fillStyle = '#6d6860'; b.fillRect(0, 1108, 800, 22); b.strokeStyle = '#3f3225'; b.lineWidth = 3; for (let i = -3; i < 12; i++) { b.beginPath(); b.moveTo(400 + (i - 4) * 70, 1130); b.lineTo(400 + (i - 4) * 150, 1360); b.stroke(); } }
     const place = (t, u, v) => [t.x + (u - 4.25) * t.ppi, t.y + (v - 5.5) * t.ppi];
-    const fire = (px, py) => dots.push({ x: px, y: py, t: performance.now() });
+    const fire = (px, py) => dots.push({ x: px, y: py, t: performance.now(), n: 0 });
     let last = 0;
     const loop = (now) => {
       if (!on) return; requestAnimationFrame(loop); if (now - last < 30) return; last = now; layout();
@@ -58,7 +58,8 @@
       while (auto.length && now >= auto[0].t) { const a = auto.shift(), t = lay.find((l) => l.id === a.id); if (t) fire(...place(t, a.u, a.v)); }
       x.setTransform(1, 0, 0, 1, 0, 0); x.translate(W / 2 + ox, H / 2 + oy); x.rotate(rot); x.translate(-W / 2, -H / 2); x.imageSmoothingQuality = 'high';
       x.drawImage(back, -40, -40); for (const t of lay) { const w = 8.5 * t.ppi, h = 11 * t.ppi; x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(t.x - w / 2 + 4, t.y - h / 2 + 5, w, h); x.drawImage(t.img, t.x - w / 2, t.y - h / 2, w, h); }
-      dots = dots.filter((d) => now - d.t < 85); const col = SH.gun().color === 'green' ? ['190,255,190', '30,255,40'] : ['255,205,195', '255,25,20'];
+      // Lasts 85 ms, and at least 2 pictures even if this device is slow, so every tap counts.
+      dots = dots.filter((d) => now - d.t < 85 || d.n < 2); dots.forEach((d) => d.n++); const col = SH.gun().color === 'green' ? ['190,255,190', '30,255,40'] : ['255,205,195', '255,25,20'];
       for (const d of dots) { const g = x.createRadialGradient(d.x, d.y, 0, d.x, d.y, 11); g.addColorStop(0, `rgba(${col[0]},1)`); g.addColorStop(0.25, `rgba(${col[1]},1)`); g.addColorStop(1, `rgba(${col[1]},0)`); x.fillStyle = g; x.fillRect(d.x - 12, d.y - 12, 24, 24); }
       onFrame(c, W, H, now);
     };

@@ -21,16 +21,17 @@ the mark on a Letter sheet is only a few pixels wide. In simulated glasses video
 
 So at 15 ft, turn each target to within about 45 degrees of where you shoot from.
 
-Laser hits, also simulated, at 8 to 15 ft: 101 of 114 shots were seen, and 91 of those were called correctly.
+Laser hits, also simulated, at 8 to 15 ft: 102 of 114 shots were seen, and 92 of those were called correctly.
 Most of the other 10 landed within 0.3 in of the line. **None of this has been measured on real glasses
 or a real laser yet.** `tests/` holds the simulations.
 
 ## Scoring
 
-- Only the A-zone counts: on or inside the black box is 5 points. Anything else is a miss. There is no C or D,
+- Only the A-zone counts: on or inside the black box is 5 points. Anything else is a miss: it is marked on screen and in the
+  video, and said out loud if you switch that on. There is no C or D,
   so major and minor power factor make no difference.
 - Each target needs a set number of hits (2 unless you change it). Extra shots cost only time.
-- Each required hit not made, each no-shoot hit and each procedural is -10.
+- A stray shot only costs time. Each required hit not made, each no-shoot hit and each procedural is -10.
 - Hit factor is points divided by time. The best hit factor on a stage earns 100% of its points and
   everyone else gets a share.
 - The round ends when the last target has its hits. You can also press Finish or say "stop".
@@ -45,6 +46,11 @@ or a real laser yet.** `tests/` holds the simulations.
 4. **Stage**: choose the targets and print them at 100% on matte Letter paper. `targets/` has all 50 as a PDF.
 5. In settings, use **Measure the video delay** once. Glasses video arrives late, which makes times read slow.
 
+### Free shoot
+
+Tap **Free shoot**, or say "free shoot", to practice with no timer. The camera keeps running and calls every hit
+until you stop. Nothing is timed, scored or saved.
+
 ### Starting by voice
 
 - With **Voice start** on, say "ready" or "start". Say "stop" to end the round.
@@ -54,6 +60,10 @@ or a real laser yet.** `tests/` holds the simulations.
 - Meta calls both features experimental: fine for your own testing, not yet allowed in a public release.
 
 ### Getting good hits
+
+**Frame rate matters.** A laser flash lasts under a tenth of a second, so slow video can skip it. In the demo
+range, nothing was lost at 10 pictures a second or more. The app warns you below 18. If that shows, close other
+apps, use fewer targets, or use a faster phone.
 
 Dim or normal indoor light works best. Direct sun washes the dot out. If shots are missed, raise **Laser
 sensitivity**. If it calls shots you didn't fire, lower it.

@@ -373,28 +373,30 @@
   //  - on each tracked target, its flattened surface is compared with its own recent past. Head movement
   //    cancels out, so even a dot washed out by white paper shows up;
   //  - everywhere else, a coarser check looks for a strong flash (a miss on the wall).
-  const B = 8, X0 = S.box.x0 - 0.5, Y0 = S.box.y0 - 0.2, PW = S.box.x1 - S.box.x0 + 1, PH = S.box.y1 - S.box.y0 + 0.4;
+  const B = 8, X0 = 0.1, Y0 = 0.1, PW = S.page.w - 0.2, PH = S.page.h - 0.2;
   SH.LaserFinder = class {
     constructor(opt) { this.color = 'red'; this.threshold = 38; this.sense = 1; this.gapMs = 45; Object.assign(this, opt); this.reset(); }
     reset() { this.bg = null; this.live = null; this.wait = null; this.level = 0; this.face = new Map(); }
     // targets: the tracker's map for this same frame. Returns {x,y,strength} when a new pulse starts, else null.
     step(d, w, h, t, targets) {
-      const green = this.color === 'green';
+      const green = this.color === 'green'; this.n = (this.n || 0) + 1;
       const on = targets && targets.size ? this.onTargets(d, w, h, t, targets, green) : null;
       const off = this.anywhere(d, w, h, green);
       let spot = on, shot = null;
       if (!on && off) {
-        // Off the targets, wait for a second frame before calling a miss, and ignore echoes of the last shot.
-        const p = this.wait; this.wait = { t, x: off.x, y: off.y };
-        if (p && t - p.t < 60 && Math.hypot(off.x - p.x, off.y - p.y) < w * 0.06 && !(this.live && this.live.on && t - this.live.t < 180)) spot = off;
+        // Off the targets a clear flash is a miss right away, so slow video doesn't lose it. A faint one needs a
+        // second look in the next frame. Echoes of the last hit are ignored.
+        const p = this.wait, again = p && t - p.t < 160 && Math.hypot(off.x - p.x, off.y - p.y) < w * 0.06; this.wait = { t, x: off.x, y: off.y };
+        if ((again || off.s > (1.5 * this.threshold) / this.sense) && !(this.live && this.live.on && t - this.live.t < 180)) spot = off;
       } else if (on) this.wait = null;
       if (spot) {
         // The same pulse can last several frames; only its first frame is a shot.
         // A dot can't jump far in one frame, so a jump is a new shot too.
         // One that blinks out for a frame and returns to the same spot is still the same pulse.
-        const o = this.live, same = o && t - o.t < 125 && Math.hypot(spot.x - o.x, spot.y - o.y) < w * 0.02;
+        const o = this.live, d2 = o ? Math.hypot(spot.x - o.x, spot.y - o.y) : 0;
+        const same = o && ((t - o.t < 125 && d2 < w * 0.02) || (o.n === this.n - 1 && d2 < w * 0.06)); // or lit in back-to-back pictures, however slow
         if (!o || (!same && (t - o.t > this.gapMs || Math.hypot(spot.x - o.x, spot.y - o.y) > w * 0.09))) shot = { x: spot.x, y: spot.y, strength: spot.s };
-        this.live = { t, x: spot.x, y: spot.y, on: spot === on };
+        this.live = { t, x: spot.x, y: spot.y, on: spot === on, n: this.n };
       }
       return shot;
     }
@@ -448,9 +450,9 @@
     }
     anywhere(d, w, h, green) {
       const bw = Math.ceil(w / B), bh = Math.ceil(h / B), n = bw * bh, cur = new Int16Array(n);
-      for (let y = 0; y < h; y++) {
+      for (let y = 0; y < h; y += 2) { // every second pixel is plenty for a glowing dot
         let j = y * w * 4; const br = (y >> 3) * bw;
-        for (let x = 0; x < w; x++, j += 4) {
+        for (let x = 0; x < w; x += 2, j += 8) {
           const r = d[j], gg = d[j + 1], b = d[j + 2], s = green ? gg - (r > b ? r : b) : r - (gg > b ? gg : b);
           if (s > cur[br + (x >> 3)]) cur[br + (x >> 3)] = s;
         }
@@ -471,7 +473,9 @@
         next[k] = near ? Math.min(bg[k], cur[k]) : Math.max(cur[k], bg[k] - 12);
       }
       this.bg = next;
-      return spot && { x: spot.x, y: spot.y, s: best };
+      // Colored things slide into view at the edges when the head turns; those aren't shots.
+      const m = w * 0.045;
+      return spot && spot.x > m && spot.y > m && spot.x < w - m && spot.y < h - m ? { x: spot.x, y: spot.y, s: best } : null;
     }
     // Weighted center of the colored glow; rejects anything too big to be a laser dot.
     locate(d, w, h, bx, by, green, peak) {
@@ -493,7 +497,7 @@
   SH.Tracker = class {
     constructor() { this.t = new Map(); this.n = 0; this.gray = null; this.seen = new Map(); this.ms = 0; }
     reset() { this.t.clear(); this.seen.clear(); }
-    step(d, w, h, time, full) {
+    step(d, w, h, time, want) { // want: ids in the stage, so searching can stop once all are held
       const s0 = g.performance ? performance.now() : Date.now();
       this.gray = toGray(d, w, h, this.gray);
       let lost = 0, dx = [], dy = [];
@@ -503,7 +507,10 @@
         if (r) { const a = r.corners[0][0] - o.corners[0][0], b = r.corners[0][1] - o.corners[0][1]; dx.push(a); dy.push(b); this.t.set(o.id, { ...r, vx: a, vy: b, time }); }
         else lost++;
       }
-      if (full || lost || this.n % 4 === 0) for (const r of SH.findTargets(this.gray, w, h, full || this.n % 12 === 0).values()) {
+      // Searching is the slow part. Search often only while something is missing, and look for far targets rarely.
+      const gone = want ? want.some((i) => { const o = this.t.get(i); return !o || o.time !== time; }) : true, every = this.ms > 25 ? 12 : 4;
+      const deep = gone && time - (this.deepAt || -1e9) > (this.ms > 25 ? 4000 : 1200); if (deep) this.deepAt = time;
+      if (lost || deep || (gone && this.n % every === 0) || this.n % 45 === 0) for (const r of SH.findTargets(this.gray, w, h, deep).values()) {
         const o = this.t.get(r.id);
         if (o && o.time === time && o.ncc >= r.ncc - 0.02) continue;
         if (o) { dx.push(r.corners[0][0] - o.corners[0][0]); dy.push(r.corners[0][1] - o.corners[0][1]); }
@@ -517,7 +524,7 @@
         o.corners = o.corners.map((p) => [p[0] + mx, p[1] + my]); o.H = homography(TAG, o.corners); o.vx = o.vy = 0;
       }
       this.last = time; this.n++;
-      this.ms = (g.performance ? performance.now() : Date.now()) - s0;
+      this.ms = (this.ms || 0) * 0.8 + 0.2 * ((g.performance ? performance.now() : Date.now()) - s0);
       return this.t;
     }
   };

@@ -10,6 +10,10 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required','--use-gl=swiftshader'],executable_path=os.environ.get('CHROME') or None); c=b.new_context(viewport=dict(width=1200,height=950),accept_downloads=True); g=c.new_page(); errs=[]
     g.on('pageerror',lambda e:errs.append(str(e))); g.on('console',lambda m:m.type=='error' and 'fonts.g' not in m.text and 'ERR_' not in m.text and errs.append(m.text))
     g.goto(url); g.screenshot(path='/tmp/s0.png'); g.click('#s-demo'); g.wait_for_timeout(2500); print('status:',g.inner_text('#stat')); g.fill('#shooter','Test shooter')
+    g.click('#free'); g.wait_for_timeout(600)
+    for u,v in((4.25,5),(-1.2,4),(3,8),(0.6,5)):
+        g.evaluate("([u,v])=>{const o=[...SH.round.list().values()][0],p=SH.math.apply(o.H,u,v);SH.round.src.tap(p[0],p[1])}",[u,v]); g.wait_for_timeout(350)
+    print('free shoot:',g.evaluate("JSON.stringify(SH.round.free)")); g.screenshot(path='/tmp/free.png'); assert g.evaluate("SH.round.free.hits==2&&SH.round.free.misses==2"); g.click('#free')
     g.click('#auto'); g.wait_for_function("SH.round.state==='run'",timeout=20000); g.wait_for_timeout(1700); g.screenshot(path='/tmp/s1.png')
     g.wait_for_function("SH.round.state==='done'",timeout=40000); g.wait_for_timeout(1200); g.screenshot(path='/tmp/s2.png')
     print('round:',g.evaluate("JSON.stringify({s:SH.db.rounds[0].score.hf,a:SH.db.rounds[0].score.a,m:SH.db.rounds[0].score.m,wide:SH.db.rounds[0].score.wide,t:SH.db.rounds[0].score.time,shots:SH.db.rounds[0].shots.map(s=>[s.t,s.target,s.hit]),fps:SH.round.fps|0,ms:SH.round.ms|0})"))

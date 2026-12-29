@@ -10,6 +10,8 @@
     sized() {}, laser() {}, saved() { if (!$('v-scores').hidden) scores(); lastBox(); },
     state(r, why) {
       const go = $('go'), s = r.state; go.disabled = !r.src; go.textContent = s === 'run' ? 'Finish round' : s === 'ready' || s === 'standby' ? 'Cancel' : 'Start round';
+      const f = $('free'); f.disabled = !r.src || !['idle', 'done', 'free'].includes(s); f.textContent = s === 'free' ? 'Stop free shoot' : 'Free shoot';
+      if (s === 'free') this.note('Free shoot. Hits are called until you stop. Nothing is timed or saved.');
       if (s === 'done') { this.note(why === 'time' ? 'Time limit reached. Targets left count as misses.' : why === 'stop' ? 'Round ended. Targets left count as misses.' : 'Stage complete.'); lastBox(); }
     },
     tick(r, see) {
@@ -29,7 +31,8 @@
   if (N) $('s-glasses').hidden = false;
   $('swap').onclick = () => { R.drop(); ui.state(R); $('pick').hidden = false; $('swap').hidden = $('auto').hidden = true; $('stat').textContent = 'Pick a view to begin.'; };
   $('go').onclick = () => { if (R.state === 'run') R.finish('stop'); else if (R.state === 'ready' || R.state === 'standby') { R.abort(); ui.note('Cancelled.'); } else { R.demo = false; R.start(); } };
-  $('auto').onclick = () => { if (R.state === 'idle' || R.state === 'done') { R.demo = true; R.start(); } };
+  $('free').onclick = () => R.freeShoot();
+  $('auto').onclick = () => { if (['idle', 'done', 'free'].includes(R.state)) { R.demo = true; R.start(); } };
   $('cv').onpointerdown = (e) => { if (!R.src || !R.src.tap) return; const b = $('cv').getBoundingClientRect(); R.src.tap(((e.clientX - b.left) / b.width) * $('cv').width, ((e.clientY - b.top) / b.height) * $('cv').height); };
   function lastBox() {
     const r = R.result || db.rounds[0]; $('last').hidden = !r; if (!r) return; const s = r.score;
@@ -58,7 +61,8 @@
   // ---------- voice ----------
   function heard(t) {
     t = t.toLowerCase();
-    if (/\b(stop|finish|finished|cease)\b/.test(t)) { if (R.state === 'run') R.finish('stop'); else if (R.state !== 'idle' && R.state !== 'done') R.abort(); return; }
+    if (/\b(stop|finish|finished|cease)\b/.test(t)) { if (R.state === 'run') R.finish('stop'); else if (R.state === 'free') R.freeShoot(); else if (R.state !== 'idle' && R.state !== 'done') R.abort(); return; }
+    if (/\bfree (shoot|shot|fire|mode|style)/.test(t)) { if (R.state !== 'free') R.freeShoot(); return; }
     if (/\b(shooter ready|i'?m ready|ready|start|begin|go hot|let'?s go)\b/.test(t) && (R.state === 'idle' || (R.state === 'done' && performance.now() - R.pt < 2000 && Date.now() - (R.result ? R.result.at : 0) > 3500))) { R.demo = false; if (R.src) R.start(); }
   }
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -73,7 +77,7 @@
       voice.onend = () => { if (voice === me) setTimeout(() => { try { voice === me && me.start(); } catch (x) {} }, 250); };
       try { voice.start(); } catch (e) { return off('Voice start is not available here.'); }
     } else return ui.note('This browser has no voice input. Use the Start button.');
-    $('voice').textContent = 'Voice start: on'; ui.note('Say "ready" or "start" to begin, "stop" to end.'); SH.sound.init();
+    $('voice').textContent = 'Voice start: on'; ui.note('Say "ready" to start a round, "free shoot" to practice, "stop" to end.'); SH.sound.init();
   };
   // Messages from the Android app.
   SH.native = (kind, data) => {
@@ -142,7 +146,7 @@
   function sheetOfRound(box, r) {
     const again = () => { r.score = SH.scoreRound(r.stage, r.shots, r.proc); save(); sheetOfRound(box, r); }, s = r.score, stat = (n, l) => el('div', {}, el('span', { className: 'num', textContent: n }), l), vid = el('div', { className: 'stack' });
     if (r.video) SH.video.get(r.id).then((b) => { if (!b) return vid.append(el('p', { textContent: 'This video is no longer on this device.' })); const v = el('video', { controls: true, playsInline: true, src: URL.createObjectURL(b) }), m = el('p'); vid.append(v, el('div', { className: 'row' }, el('button', { className: 'b', textContent: 'Save video', onclick: () => give(`round-${new Date(r.at).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${/mp4/.test(b.type) ? 'mp4' : 'webm'}`, b, (t) => (m.textContent = t)) })), m); }).catch(() => {}); else vid.append(el('p', { textContent: 'No video for this round.' }));
-    let prev = 0; const shots = r.shots.map((q, i) => { const k = q.target != null && r.stage.targets[q.target], c = q.hit ? (k === 'ns' ? 'No-shoot' : 'A') : 'Mike', sp = i ? '+' + (q.t - prev).toFixed(2) : 'first'; prev = q.t; return tr([i + 1, q.target != null ? 'Target ' + (q.target + 1) : 'Off target', c, q.t.toFixed(2), sp, q.target != null ? el('button', { textContent: q.hit ? 'Make it a miss' : 'Make it a hit', onclick: () => { q.hit = !q.hit; again(); } }) : '']); });
+    let prev = 0; const shots = r.shots.map((q, i) => { const k = q.target != null && r.stage.targets[q.target], c = q.hit ? (k === 'ns' ? 'No-shoot' : 'A') : 'Miss', sp = i ? '+' + (q.t - prev).toFixed(2) : 'first'; prev = q.t; return tr([i + 1, q.target != null ? 'Target ' + (q.target + 1) : 'Off target', c, q.t.toFixed(2), sp, q.target != null ? el('button', { textContent: q.hit ? 'Make it a miss' : 'Make it a hit', onclick: () => { q.hit = !q.hit; again(); } }) : '']); });
     box.replaceChildren(el('div', { className: 'row' }, el('button', { className: 'b', textContent: 'All scores', onclick: () => { open = null; scores(); } })), el('h2', { textContent: `${r.shooter}, ${r.stage.title}` }), el('p', { textContent: `${new Date(r.at).toLocaleString()} with ${r.gun.name}${r.demo ? ', on the demo range' : ''}` }),
       el('div', { className: 'big' }, stat(s.hf.toFixed(4), 'hit factor'), stat(s.time.toFixed(2), 'seconds'), stat(`${s.points}/${s.max}`, 'points'), stat(s.a, 'A'), stat(s.m, 'misses'), stat(s.ns, 'no-shoots'), stat(s.proc, 'procedurals')),
       el('div', { className: 'cols' }, vid, el('div', { className: 'stack' }, el('h3', { textContent: 'Shots' }), shots.length ? table(['#', 'Target', 'Call', 'Time', 'Split', 'Fix'], shots) : el('p', { textContent: 'No shots were seen.' }), el('h3', { textContent: 'Targets' }), table(['Target', 'Kind', 'A', 'M', 'NS'], s.targets.map((t) => tr([t.id + 1, t.kind === 'ns' ? 'No-shoot' : 'Shoot', t.a, t.m, t.ns]))),

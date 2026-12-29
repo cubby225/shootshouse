@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shoots House</title>
-<meta name="claude:search" content="Laser target game for training pistols and rifles. Print numbered A-zone targets, start a round by voice, hear a random-delay beep, and get hits called live and scored by hit factor. Cardboard tan and black, with a camera view, armory, stage setup, scores and round videos.">
+<meta name="claude:search" content="Laser target game for training pistols and rifles. Print numbered A-zone targets, start a round by voice, hear a random-delay beep, and get hits called live and scored by hit factor. Free shoot mode just calls hits with no timer. Cardboard tan and black, with a camera view, armory, stage setup, scores and round videos.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light;--card:#cda873;--deep:#b98f57;--ink:#17120b;--soft:#4a3a22;--panel:#1a150e;--paper:#fbf7ef;--red:#c8201a;--gold:#ffd84a}
@@ -50,7 +50,7 @@ main{max-width:1160px;margin:auto;padding:20px 16px 48px}
   <div class="stack">
     <button class="go" id="go" disabled>Start round</button>
     <p class="stat" id="stat" role="status" aria-live="polite">Pick a view to begin.</p>
-    <div class="row"><button class="b" id="voice">Voice start: off</button><button class="b" id="auto" hidden>Shoot it for me</button><button class="b" id="swap" hidden>Change view</button></div>
+    <div class="row"><button class="b k" id="free" disabled>Free shoot</button><button class="b" id="voice">Voice start: off</button><button class="b" id="auto" hidden>Shoot it for me</button><button class="b" id="swap" hidden>Change view</button></div>
     <div class="last" id="last" hidden></div>
     <div class="two"><label>Shooter<input id="shooter" autocomplete="name" placeholder="Your name"></label><label>Gun<select id="gun"></select></label></div>
     <details><summary>Timer, sound and camera settings</summary><div class="stack">

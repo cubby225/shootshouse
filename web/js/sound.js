@@ -8,7 +8,7 @@
         live = ctx.createGain(); live.connect(ctx.destination); rec = ctx.createMediaStreamDestination();
         // Keeps the recording's audio track running through silence.
         const hush = ctx.createConstantSource(), g = ctx.createGain(); g.gain.value = 0; hush.connect(g).connect(rec); hush.start();
-        this.ready = Promise.all(['alpha', 'mike', 'noshoot', 'ready', 'standby', 'complete'].map(async (n) => { try { clips[n] = await ctx.decodeAudioData(await (await fetch('audio/' + n + '.mp3')).arrayBuffer()); } catch (e) {} }));
+        this.ready = Promise.all(['hit', 'miss', 'noshoot', 'ready', 'standby', 'complete'].map(async (n) => { try { clips[n] = await ctx.decodeAudioData(await (await fetch('audio/' + n + '.mp3')).arrayBuffer()); } catch (e) {} }));
       }
       if (ctx.state !== 'running') await ctx.resume();
       await this.ready;
