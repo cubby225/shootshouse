@@ -20,5 +20,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.7.1 }
       - run: gradle -p android assembleDebug --stacktrace
+      - name: Check the app holds every screen, script and sound
+        run: |
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk > list.txt
+          (cd web && find . -type f | sed 's|^\./||') | while read f; do grep -q "assets/web/$f$" list.txt || { echo "missing $f"; exit 1; }; done
+          grep -c assets/web list.txt
       - uses: actions/upload-artifact@v4
         with: { name: shoots-house-android, path: android/app/build/outputs/apk/debug/app-debug.apk }
