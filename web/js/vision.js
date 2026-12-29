@@ -391,8 +391,9 @@
       if (spot) {
         // The same pulse can last several frames; only its first frame is a shot.
         // A dot can't jump far in one frame, so a jump is a new shot too.
-        const o = this.live;
-        if (!o || t - o.t > this.gapMs || Math.hypot(spot.x - o.x, spot.y - o.y) > w * 0.09) shot = { x: spot.x, y: spot.y, strength: spot.s };
+        // One that blinks out for a frame and returns to the same spot is still the same pulse.
+        const o = this.live, same = o && t - o.t < 125 && Math.hypot(spot.x - o.x, spot.y - o.y) < w * 0.02;
+        if (!o || (!same && (t - o.t > this.gapMs || Math.hypot(spot.x - o.x, spot.y - o.y) > w * 0.09))) shot = { x: spot.x, y: spot.y, strength: spot.s };
         this.live = { t, x: spot.x, y: spot.y, on: spot === on };
       }
       return shot;

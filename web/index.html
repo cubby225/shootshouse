@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoots House</title>
+<meta name="claude:search" content="Laser target game for training pistols and rifles. Print numbered A-zone targets, start a round by voice, hear a random-delay beep, and get hits called live and scored by hit factor. Cardboard tan and black, with a camera view, armory, stage setup, scores and round videos.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--card:#cda873;--deep:#b98f57;--ink:#17120b;--soft:#4a3a22;--panel:#1a150e;--paper:#fbf7ef;--red:#c8201a;--gold:#ffd84a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--card);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,.num,nav button,.go{font-family:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:34px}h3{font-size:22px}p{margin:0;max-width:62ch}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.b{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:4px;background:transparent;font-weight:600}
+.b.k{background:var(--ink);color:var(--paper)}.b:disabled{opacity:.45;cursor:default}
+input,select{min-height:44px;width:100%;padding:8px 10px;border:2px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink)}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--red);flex:none;margin:0}input[type=range]{padding:0;border:0;background:none;accent-color:var(--red)}
+label{display:grid;gap:4px;font-weight:500}label.c{display:flex;gap:10px;align-items:center;min-height:36px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stack{display:grid;gap:16px;align-content:start}[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:10px 16px;background:var(--panel);color:var(--paper)}
+h1{font-size:28px}nav{display:flex;margin-left:auto}nav button{min-height:44px;padding:6px 12px;border:0;border-bottom:4px solid transparent;background:none;color:#d8c4a2;font-size:20px;font-weight:600}
+nav button[aria-current=page]{color:#fff;border-color:var(--red)}
+main{max-width:1160px;margin:auto;padding:20px 16px 48px}
+@media(max-width:460px){header{padding:8px 12px 0}nav{width:100%;margin:0}nav button{flex:1;padding:6px 2px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Shoots House</h1><nav aria-label="Sections"><button data-v="shoot">Shoot</button><button data-v="stage">Stage</button><button data-v="armory">Armory</button><button data-v="scores">Scores</button></nav></header>
+<main>
+<style>
+.range{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:28px;align-items:start}
+.view{background:var(--panel);border-radius:6px;overflow:hidden;position:relative;display:grid;place-items:center;height:min(82vh,860px)}
+.view canvas{display:block;max-width:100%;max-height:min(82vh,860px)}.view.tap canvas{cursor:crosshair}
+.pick{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;color:var(--paper);text-align:center;background:var(--panel)}
+.pick .b{border-color:var(--card);width:min(300px,100%)}.pick .b.k{background:var(--card);color:var(--ink)}
+.go{width:100%;min-height:76px;border:0;border-radius:6px;background:var(--red);color:#fff;font-size:34px}.go:disabled{background:var(--deep);color:var(--soft);cursor:default}
+.last{background:var(--panel);color:var(--paper);border-radius:6px;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:0 18px;align-items:end}.last .num{font-size:58px;color:var(--gold)}
+.stat{min-height:24px;font-weight:600}details{border-top:2px solid var(--ink);padding-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}details .stack{padding-top:10px}
+@media(max-width:800px){.range{grid-template-columns:minmax(0,1fr);gap:16px}.view{height:62vh}.view canvas{max-height:62vh}}
+</style>
+<section id="v-shoot" class="range">
+  <div class="view" id="view"><canvas id="cv" width="720" height="1280" aria-label="Camera view with scoring overlay"></canvas>
+    <div class="pick" id="pick"><h2>Pick a view</h2><button class="b k" id="s-glasses" hidden>Meta glasses</button><button class="b k" id="s-camera">This device's camera</button><button class="b" id="s-demo">Demo range</button><p>The demo range needs no gear: tap the picture to fire.</p></div>
+  </div>
+  <div class="stack">
+    <button class="go" id="go" disabled>Start round</button>
+    <p class="stat" id="stat" role="status" aria-live="polite">Pick a view to begin.</p>
+    <div class="row"><button class="b" id="voice">Voice start: off</button><button class="b" id="auto" hidden>Shoot it for me</button><button class="b" id="swap" hidden>Change view</button></div>
+    <div class="last" id="last" hidden></div>
+    <div class="two"><label>Shooter<input id="shooter" autocomplete="name" placeholder="Your name"></label><label>Gun<select id="gun"></select></label></div>
+    <details><summary>Timer, sound and camera settings</summary><div class="stack">
+      <div class="two"><label>Shortest delay, sec<input id="o-min" type="number" min="0.5" max="10" step="0.5"></label><label>Longest delay, sec<input id="o-max" type="number" min="0.5" max="15" step="0.5"></label></div>
+      <label class="c"><input type="checkbox" id="o-live">Call hits out loud as they happen</label>
+      <label class="c"><input type="checkbox" id="o-misses">Call misses out loud too</label>
+      <label class="c"><input type="checkbox" id="o-record">Record a video of each round</label>
+      <label>Laser sensitivity<input id="o-sense" type="range" min="0.5" max="1.8" step="0.1"></label>
+      <label>Time correction, milliseconds<input id="o-delay" type="number" min="0" max="1500" step="10"></label>
+      <p>Glasses add a short video and Bluetooth delay, which makes times read slow. Enter it here to take it off every shot.</p>
+      <button class="b" id="cal">Measure the video delay</button>
+    </div></details>
+  </div>
+</section>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+.t{min-height:62px;border:2px solid var(--soft);border-radius:4px;background:transparent;font:700 24px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:4px;color:var(--soft)}
+.t small{display:block;font:600 13px/1.2 Barlow,sans-serif}.t.shoot{background:var(--paper);color:var(--ink);border-color:var(--ink)}.t.ns{background:var(--red);color:#fff;border-color:var(--red)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:32px}.sheet{background:#fff;padding:0;border:0;width:min(100%,250px);box-shadow:0 8px 24px rgba(23,18,11,.35);display:block}
+@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-stage" class="cols" hidden>
+  <div class="stack"><h2>Set up the stage</h2>
+    <div class="two"><label>Stage name<input id="st-title" maxlength="34"></label><label>Number of targets<input id="st-n" type="number" min="1" max="50"></label><label>Hits needed on each<input id="st-hits" type="number" min="1" max="10"></label></div>
+    <p>Every sheet has its own number, so the round ends by itself when the last target is done. Tap a number to change it: in the stage, no-shoot, or out.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="stack"><h2>Print targets</h2><canvas class="sheet" id="sheet" width="510" height="660" role="img" aria-label="Preview of a printed target"></canvas>
+    <label class="c"><input type="checkbox" id="p-title" checked>Print the stage name on the title line</label><label class="c"><input type="checkbox" id="p-order">Fill in order numbers, 1 to last</label>
+    <div class="row"><button class="b k" id="p-stage">Print this stage</button><button class="b" id="p-all">All 50 targets</button></div>
+    <p id="p-note">Print on Letter paper at 100% (actual size), on matte paper. Works out to 15 ft.</p></div>
+</section>
+<style>
+.guns{display:grid;gap:10px}.gun{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:14px 0;border-bottom:2px solid var(--deep)}.gun svg{width:120px;height:52px}.gun .num{font-size:26px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--deep);white-space:nowrap}th{font-weight:600}th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}td.hf{font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif}tr[data-r]{cursor:pointer}tr[data-r]:hover{background:rgba(255,255,255,.25)}
+td button{background:none;border:0;padding:6px 0;font-weight:600;text-decoration:underline;text-align:left}
+video{width:100%;max-height:72vh;background:var(--panel);border-radius:6px}.big{display:flex;flex-wrap:wrap;gap:8px 28px}.big div{display:grid}.big .num{font-size:44px}
+@media(max-width:560px){.gun{grid-template-columns:80px minmax(0,1fr)}.gun svg{width:80px}.gun .row{grid-column:1/-1}}
+</style>
+<section id="v-armory" class="stack" hidden><h2>Armory</h2><div class="guns" id="guns"></div>
+  <form id="gf" class="stack"><h3 id="gf-h">Add a laser gun</h3><div class="two"><label>Name<input id="g-name" maxlength="30" required placeholder="Glock 17 laser"></label><label>Type<select id="g-kind"><option value="pistol">Pistol</option><option value="rifle">Rifle</option></select></label><label>Laser color<select id="g-color"><option value="red">Red</option><option value="green">Green</option></select></label></div><div class="row"><button class="b k" id="g-save">Add to armory</button><button class="b" type="button" id="g-cancel" hidden>Cancel</button></div></form>
+</section>
+<section id="v-scores" class="stack" hidden></section>
+</main>
+<script src="js/codes.js"></script><script src="js/sheet.js"></script><script src="js/vision.js"></script><script src="js/scoring.js"></script><script src="js/pdf.js"></script><script src="js/store.js"></script><script src="js/sound.js"></script><script src="js/sources.js"></script><script src="js/round.js"></script><script src="js/ui.js"></script>
+</body>
+</html>
