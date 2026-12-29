@@ -25,7 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** One picture from the glasses, ready for the page. */
@@ -138,13 +140,22 @@ class Glasses(private val scope: CoroutineScope, private val tell: (kind: String
   fun listenForLaunch() {
     scope.launch {
       Wearables.registrationState.first { it == RegistrationState.REGISTERED }
-      val stream = Wearables.startVoiceInvocationsStream(AutoDeviceSelector())
-      launch { stream.errors.collect { Log.w("ShootsHouse", "voice launch: $it") } }
-      stream.invocations.collect { call ->
-        if (call is LaunchApp) {
-          call.responseHandle.sendSuccess(actionOutput = null)
-          tell("launch", "")
+      while (isActive) {
+        val stream = Wearables.startVoiceInvocationsStream(AutoDeviceSelector())
+        val calls = launch {
+          stream.invocations.collect { call ->
+            if (call is LaunchApp) {
+              call.responseHandle.sendSuccess(actionOutput = null)
+              tell("launch", "")
+            }
+          }
         }
+        // An error means the line dropped (glasses folded, out of range): close it and listen again.
+        val e = stream.errors.first()
+        Log.w("ShootsHouse", "voice launch: ${e.description}")
+        calls.cancel()
+        stream.close()
+        delay(5000)
       }
     }
   }
